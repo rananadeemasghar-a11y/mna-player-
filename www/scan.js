@@ -2,6 +2,16 @@
   var C = window.Capacitor;
   if (!(C && C.isNativePlatform && C.isNativePlatform())) return;
 
+  // ---- Look fix: full screen + folders ek patti mein ----
+  var st = document.createElement("style");
+  st.textContent =
+    "body{padding:0!important}" +
+    ".phone-shell{max-width:100vw!important;width:100vw!important;height:100vh!important;height:100dvh!important;border-radius:0!important;border:none!important;box-shadow:none!important}" +
+    ".folder-poster-grid{grid-template-columns:none!important;grid-auto-flow:column!important;grid-auto-columns:160px!important;overflow-x:auto!important;overflow-y:hidden!important;max-height:none!important;scrollbar-width:none}" +
+    ".folder-poster-grid::-webkit-scrollbar{display:none}" +
+    ".folder-poster{min-height:104px}";
+  document.head.appendChild(st);
+
   function getPlugin() {
     if (C.Plugins && C.Plugins.MediaScan) return C.Plugins.MediaScan;
     if (typeof C.registerPlugin === "function") return C.registerPlugin("MediaScan");
@@ -15,17 +25,17 @@
     return C.convertFileSrc ? C.convertFileSrc(uri) : uri;
   }
 
-  async function scanStorage() {
+  async function scanStorage(silent) {
     var MediaScan = getPlugin();
     if (!MediaScan) {
-      alert("Plugin nahi mila. Plugins: " + Object.keys(C.Plugins || {}).join(", "));
+      if (!silent) alert("Plugin nahi mila");
       return;
     }
     try {
       var res = await MediaScan.scan();
       var items = res.items || [];
       if (!items.length) {
-        alert("Koi gaana ya video nahi mila");
+        if (!silent) alert("Koi gaana ya video nahi mila");
         return;
       }
       tracks.length = 0;
@@ -46,10 +56,13 @@
       renderLibrary();
       syncLabels();
     } catch (e) {
-      alert("Scan fail: " + (e && e.message ? e.message : JSON.stringify(e)));
+      if (!silent) alert("Scan fail: " + (e && e.message ? e.message : JSON.stringify(e)));
     }
   }
 
-  document.getElementById("grantStorageBtn").onclick = scanStorage;
-  document.getElementById("addFolderBtn").onclick = scanStorage;
+  document.getElementById("grantStorageBtn").onclick = function () { scanStorage(false); };
+  document.getElementById("addFolderBtn").onclick = function () { scanStorage(false); };
+
+  // ---- App khulte hi khud scan ----
+  scanStorage(true);
 })();
